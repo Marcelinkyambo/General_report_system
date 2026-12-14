@@ -82,7 +82,8 @@ class BooksConfig:
     include_vendor_credits: bool = True
     include_sales_receipts: bool = False
     request_interval: float = .7
-    max_api_calls: int = 250
+    # A routine pull uses about 200 calls (warehouse stock alone is about 90); catching up after a week or two needs more.
+    max_api_calls: int = 1000
     full_reconcile_hours: float = 24
     pull_cache_minutes: float = 15
     stock_cache_minutes: float = 15
@@ -240,7 +241,9 @@ class BooksClient:
             if not self.token or time.monotonic() >= self.token_expires:
                 self._refresh()
             if self.calls >= self.config.max_api_calls:
-                raise ZohoError("The configured API call budget was reached. The saved report has not been replaced.")
+                raise ZohoError(f"The pull stopped at its API call limit ({self.config.max_api_calls:,} calls) before all Books data was read, "
+                                "so no report was generated and the saved report is unchanged. Records downloaded so far are kept and will not be "
+                                "downloaded again. Raise 'API call limit for this pull' in the sidebar (or --max-api-calls) and pull again.")
             delay = self.config.request_interval - (time.monotonic() - self.last_request)
             if delay > 0:
                 time.sleep(delay)
@@ -551,7 +554,8 @@ def stock_sources(items, groups=None):
             quantities[assignment[identifier]] += amount
         total = sum(quantities.values())
         if item.get("stock_on_hand") is not None and abs(total - _number(item["stock_on_hand"], "stock on hand")) > .001:
-            raise ZohoError("The item stock total does not reconcile to the mapped locations. Check the stock tracking basis.")
+            raise ZohoError(f"'{_metadata(item)['item_name']}' (SKU {item['sku']}) has {_number(item['stock_on_hand'], 'stock on hand'):g} "
+                            f"in stock in Books, but its warehouses add up to {total:g}. Fix this item's warehouse stock in Books, then refresh.")
         meta = _metadata(item)
         for key, amount in [("stock_cy", total), ("twc_stock", quantities["cleared"]),
                             ("bonded_stock_file", quantities["bonded"]), ("in_transit", quantities["in_transit"])]:

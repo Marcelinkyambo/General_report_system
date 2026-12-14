@@ -86,7 +86,7 @@ For a local rebuild with no Zoho requests, or an explicitly fresh pull with a re
 
 ```powershell
 python automate_report.py weekly --cached --publish
-python automate_report.py weekly --refresh-now --max-api-calls 250 --publish
+python automate_report.py weekly --refresh-now --max-api-calls 1000 --publish
 ```
 
 ## Populate initial invoice and bill history from CSV
@@ -139,7 +139,7 @@ These tasks run as the signed-in Windows user. The computer must be awake and th
 - Invoices, customer credits, bills and vendor credits have persistent transaction indexes under the ignored `data/books_cache/` directory. The first complete read establishes a checkpoint. Later reads request `last_modified_time` changes with a five-minute overlap, merge by exact document ID, and download only new/changed detail records. Backdated transactions, voids and edits moving a document out of the reporting period are handled. A later cutoff also reads the newly included dates. Existing detail caches are reused while the new indexes are established.
 - A full index reconciliation runs after 24 hours (configurable as `full_reconcile_hours`) to detect hard deletions. It checks summary lists and reuses unchanged detail files. `--recheck-history` forces this reconciliation immediately. Optional sales receipts use the full summary-list check, with detail caching, because the incremental filter has not been verified for that endpoint. If Books ignores a change filter, that dataset falls back to full index reconciliation.
 - Checkpoints advance only when the entire dataset has been consumed successfully. Cancellation or failure preserves the earlier checkpoint and already downloaded detail files. Detail and index writes use atomic replacement. Cache fingerprints use source modification timestamps and accounting fields; changing an overdue-day display label does not invalidate unchanged invoice lines.
-- One weekly pull has numbered stages for warehouse stock, current-year sales, prior-year sales, open POs, bills, vendor credits and report preparation. Finishing current-year invoices and starting prior-year invoices is part of the same pull. Only button click callbacks start new jobs. Completion shows counts of downloaded/reused records and Books requests. The default per-run API limit is 250 and is editable in the sidebar or through `--max-api-calls`. The first history import can be populated from fresh exports to avoid thousands of detail requests. Reaching a limit preserves all completed cache files and leaves the previous published report selected.
+- One weekly pull has numbered stages for warehouse stock, current-year sales, prior-year sales, open POs, bills, vendor credits and report preparation. Finishing current-year invoices and starting prior-year invoices is part of the same pull. Only button click callbacks start new jobs. Completion shows counts of downloaded/reused records and Books requests. The default per-run API limit is 1000 (a routine pull uses about 200 calls; catching up after a week or two needs more) and is editable in the sidebar or through `--max-api-calls`. The first history import can be populated from fresh exports to avoid thousands of detail requests. Reaching a limit preserves all completed cache files and leaves the previous published report selected.
 
 ## Validation
 

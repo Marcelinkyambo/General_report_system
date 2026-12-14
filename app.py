@@ -767,6 +767,14 @@ if is_admin and (_generate_clicked or _generate_from_zoho):
     try:
         if planning_file is not None and st.session_state.get("planning_error"):
             raise ValueError(st.session_state["planning_error"])
+        # A loaded pull keeps its sales columns even with no sales rows yet (e.g. early January).
+        if "sku_key" not in st.session_state["sales_cy"].columns or st.session_state["stock_cy"].empty:
+            if source_mode == "Zoho Books":
+                notice = st.session_state.get("zoho_last_notice")
+                last_pull = f" The last pull did not finish: {notice[1]}" if notice and notice[0] != "success" else ""
+                raise ValueError("No Zoho Books data is loaded yet. Click Pull from Zoho Books in the sidebar and wait for it "
+                                 "to finish; the report is generated automatically when it does." + last_pull)
+            raise ValueError("Upload the Current Year Sales and Current Year Stock Summary files first.")
         report, health_stats = build_weekly_report(
             {key: st.session_state[key] for key in _state_keys} | {
                 "purchase_orders": st.session_state.get("purchase_orders", pd.DataFrame()),

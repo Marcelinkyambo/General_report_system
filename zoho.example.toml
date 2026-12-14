@@ -13,7 +13,7 @@ include_vendor_credits = true
 # Enable only if your sales exports include separate sales receipts.
 include_sales_receipts = false
 request_interval = 0.7
-max_api_calls = 250
+max_api_calls = 1000
 # Check transaction indexes for deletions daily; use change-only reads between checks.
 full_reconcile_hours = 24
 # Repeated report builds reuse complete data and stock for 15 minutes.
